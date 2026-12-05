@@ -5,8 +5,11 @@ name: Sync Nebius models
 # launch banner, landing-page model cards, docs model table and llms.txt.
 # All of that is driven by site/src/data/models.json; see scripts/sync-models.mjs.
 #
-# Setup: add a NEBIUS_API_KEY repository secret, and under Settings > Actions >
-# General enable "Allow GitHub Actions to create and approve pull requests".
+# Setup: add a NEBIUS_API_KEY repository secret. To let the workflow open the
+# pull request itself, a repository admin enables Settings > Actions > General >
+# "Allow GitHub Actions to create and approve pull requests". Without that, the
+# changes are still pushed to the branch and the workflow opens (or updates) an
+# issue with a one-click link to create the pull request instead.
 on:
   schedule:
     - cron: "17 5 * * 1" # weekly, Mondays at 05:17 UTC
@@ -20,6 +23,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 concurrency:
   group: sync-models
@@ -64,7 +68,11 @@ jobs:
           pnpm --filter @nconnect/site typecheck
 
       - name: Open or update the pull request
+        id: cpr
         if: steps.sync.outputs.changed == 'true' && !inputs.dry_run
+        # Fails when the repository doesn't let Actions open pull requests;
+        # the branch is pushed before that, and the next step takes over.
+        continue-on-error: true
         uses: peter-evans/create-pull-request@v7
         with:
           branch: automation/sync-nebius-models
@@ -77,3 +85,44 @@ jobs:
             site/src/data/models.json
             site/public/llms.txt
             site/public/logos/**
+
+      - name: Fall back to an issue with a one-click pull request link
+        if: steps.cpr.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.sync.outputs.title }}
+          BASE: ${{ github.event.repository.default_branch }}
+          BRANCH: automation/sync-nebius-models
+        run: |
+          if ! git ls-remote --exit-code origin "refs/heads/$BRANCH" > /dev/null; then
+            echo "::error::The update branch was not pushed, so there is nothing to link to. See the previous step."
+            exit 1
+          fi
+          title_q=$(jq -rn --arg v "$TITLE" '$v|@uri')
+          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BASE...$BRANCH?quick_pull=1&title=$title_q"
+          {
+            echo "The model sync found changes: **$TITLE**."
+            echo
+            echo "This repository doesn't let GitHub Actions open pull requests, so the changes are waiting on the \`$BRANCH\` branch."
+            echo
+            echo "### [Create the pull request]($link)"
+            echo
+            echo "Click the link, then **Create pull request**. Paste the summary below as its description if you like."
+            echo
+            echo "To have the workflow open the pull request itself, a repository admin can enable Settings > Actions > General > \"Allow GitHub Actions to create and approve pull requests\"."
+            echo
+            echo "---"
+            echo
+            cat "$RUNNER_TEMP/pr-body.md"
+          } > "$RUNNER_TEMP/issue-body.md"
+          cat "$RUNNER_TEMP/issue-body.md" >> "$GITHUB_STEP_SUMMARY"
+
+          issue_title="Nebius model update ready for review"
+          existing=$(gh issue list --state open --search "\"$issue_title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file "$RUNNER_TEMP/issue-body.md"
+            gh issue comment "$existing" --body "Updated by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID: $TITLE"
+            echo "Updated issue #$existing"
+          else
+            gh issue create --title "$issue_title" --body-file "$RUNNER_TEMP/issue-body.md"
+          fi
