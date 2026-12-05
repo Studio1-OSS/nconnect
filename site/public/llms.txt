@@ -148,6 +148,8 @@ Featured flagship models (any live Nebius id also works with `--model`):
 - `Qwen/Qwen3.8-27B` - Qwen 3.8 27B (new). Accepts images, reasoning and tool use, 262K context. Rejects effort `max`, so NConnect sends `xhigh` instead. Claude alias: `nebius-qwen-3-8-27b`.
 - `nvidia/Nemotron-3.5-Super-VL` - Nemotron 3.5 Super VL (new). Accepts images, reasoning and tool use, 1M context. The vision primary: describes images for text-only models. Claude alias: `nebius-nemotron-3-5-super-vl`.
 - `nvidia/Nemotron-3_5-Lightning` - Nemotron 3.5 Lightning (new). Text-only, reasoning and tool use, 1M context. Claude alias: `nebius-nemotron-3-5-lightning`.
+- `zai-org/GLM-5.4` - GLM 5.4 (Z.ai, new). Text-only, 1M context. $1.40 / $4.40 per M input/output tokens. Try it in the playground: https://tokenfactory.nebius.com/playground?models=zai-org/GLM-5.4
+- `deepseek-ai/DeepSeek-V4.1-Flash-1017-fast` - DeepSeek V4.1 Flash 1017 fast (DeepSeek, new). Accepts images, 1M context. $0.60 / $2.40 per M input/output tokens. Try it in the playground: https://tokenfactory.nebius.com/playground?models=deepseek-ai/DeepSeek-V4.1-Flash-1017-fast
 
 Also available: Nemotron 3 Ultra, Nemotron 3 Super, Nemotron 3 Nano, gpt-oss 120B, Hermes 4 405B, Qwen3 235B Instruct and Qwen3 30B Instruct.
 
