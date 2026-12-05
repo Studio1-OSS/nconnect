@@ -1,12 +1,18 @@
 import type { DocPage } from "../types";
 import { models } from "../data";
+import { bannerModel, highlightModels, vendorOf } from "../../data/models";
 import { Badge, Callout, Cell, Code, CodeBlock, H2, Mark, P, Row, Table } from "../ui";
+
+const featured = highlightModels.filter((m) => m.id !== bannerModel?.id).slice(0, 7);
+const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+const lead = bannerModel
+  ? `${possessive(vendorOf(bannerModel.id).label)} new ${bannerModel.name}, `
+  : "";
 
 export const modelsPage: DocPage = {
   slug: "models",
   title: "Models",
-  description:
-    "Every model Nebius Token Factory serves is available in NConnect: Thinking Machines' new Inkling 2 Small, Kimi K3.1 Pro, GLM 5.3, Kimi K3, Meta's Muse Spark Open, DeepSeek V4 Pro 0813, Qwen 3.8, MiniMax M3 and more. Compare context windows and vision support.",
+  description: `Every model Nebius Token Factory serves is available in NConnect: ${lead}${featured.map((m) => m.name).join(", ")} and more. Compare context windows and vision support.`,
   group: "Models",
   Content() {
     return (
