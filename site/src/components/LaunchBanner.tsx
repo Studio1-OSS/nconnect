@@ -1,30 +1,30 @@
 import { ArrowRight } from "lucide-react";
+import { bannerModel, logoOf, playgroundUrl, vendorOf } from "../data/models";
 
-export const inkling2SmallPlaygroundUrl =
-  "https://tokenfactory.nebius.com/playground?models=thinkingmachines/Inkling-2-Small";
-
-/** Thin announcement bar above the nav for the current model launch. */
+/**
+ * Thin announcement bar above the nav for the current model launch.
+ * Driven by `banner.modelId` in src/data/models.json; renders nothing when unset.
+ */
 export function LaunchBanner() {
+  if (!bannerModel) return null;
+  const { id, name } = bannerModel;
+  const logo = logoOf(id);
   return (
     <a
       className="launch-banner"
-      href={inkling2SmallPlaygroundUrl}
+      href={bannerModel.href ?? playgroundUrl(id)}
       target="_blank"
       rel="noopener noreferrer"
     >
       <span className="launch-banner-tag">New model launch</span>
-      <img
-        className="launch-banner-logo-chip"
-        src="/logos/thinkingmachines.png"
-        alt=""
-        width={18}
-        height={18}
-      />
+      {logo ? (
+        <img className="launch-banner-logo-chip" src={logo} alt="" width={18} height={18} />
+      ) : null}
       <span className="launch-banner-text">
-        <strong>Inkling 2 Small</strong> by Thinking Machines is live on Nebius Token Factory.
+        <strong>{name}</strong> by {vendorOf(id).label} is live on Nebius Token Factory.
         <span className="launch-banner-detail">
           {" "}
-          Use it today: <code>nconnect --model thinkingmachines/Inkling-2-Small claude</code>
+          Use it today: <code>nconnect --model {id} claude</code>
         </span>
       </span>
       <span className="launch-banner-cta">

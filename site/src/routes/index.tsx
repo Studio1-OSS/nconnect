@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import "../styles/landing.css";
 import { ProviderBrand } from "../components/ProviderBrand";
-import { LaunchBanner, inkling2SmallPlaygroundUrl } from "../components/LaunchBanner";
+import { LaunchBanner } from "../components/LaunchBanner";
+import { bannerModel, endpointsUrl, highlightModels, logoOf } from "../data/models";
 import { ThinkingState, useSequence } from "../components/ThinkingState";
 import { TaskRows, SpinnerRing, Badge, CheckIcon, TaskRow } from "../components/TaskRows";
 import { pageHead, siteUrl, structuredData } from "../lib/seo";
@@ -201,46 +202,13 @@ const features = [
   },
 ];
 
-const endpointsUrl = "https://tokenfactory.nebius.com/endpoints";
-
-const modelHighlights: Array<{
-  name: string;
-  note: string;
-  logo?: string;
-  mark?: ReactNode;
-  href?: string;
-  isNew?: boolean;
-}> = [
-  {
-    name: "Inkling 2 Small",
-    note: "Thinking Machines · 1M context · vision",
-    logo: "/logos/thinkingmachines.png",
-    href: inkling2SmallPlaygroundUrl,
-    isNew: true,
-  },
-  {
-    name: "Kimi K3.1 Pro",
-    note: "Moonshot AI · 1M context · vision",
-    logo: "/logos/kimi.png",
-  },
-  {
-    name: "Muse Spark Open",
-    note: "Meta · 1M context · vision",
-    logo: "/logos/meta.svg",
-  },
-  {
-    name: "GLM 5.3 Flash",
-    note: "default · 1M context",
-    logo: "/zai-logo.svg",
-    href: glmFlashUrl,
-  },
-  { name: "GLM 5.3", note: "coding and tool use", logo: "/zai-logo.svg" },
-  { name: "DeepSeek V4 Pro 0813", note: "979K context", mark: <DeepSeekMark /> },
-  { name: "Kimi K3", note: "frontier coding", logo: "/logos/kimi.png" },
-  { name: "DeepSeek V4.1 Flash 1017", note: "fast 1M context", mark: <DeepSeekMark /> },
-  { name: "MiniMax M3.1 Flash", note: "fast, images", logo: "/logos/minimax.png" },
-  { name: "Qwen 3.8 27B", note: "coding, images", logo: "/logos/qwen.png" },
-];
+const modelHighlights = highlightModels.map((m) => ({
+  name: m.name,
+  note: m.note ?? "",
+  logo: logoOf(m.id),
+  href: m.href,
+  isNew: m.id === bannerModel?.id,
+}));
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -608,19 +576,6 @@ function Home() {
                     className="model-logo"
                     style={{ objectFit: "contain" }}
                   />
-                ) : model.mark ? (
-                  <div
-                    className="model-logo"
-                    style={{
-                      width: 24,
-                      height: 24,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {model.mark}
-                  </div>
                 ) : (
                   <Cpu size={20} color="#a1a1aa" className="model-logo" />
                 )}

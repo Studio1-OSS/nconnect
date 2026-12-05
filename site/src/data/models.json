@@ -1,0 +1,232 @@
+{
+  "$comment": "Single source of truth for the models shown on nconnect.sh: the launch banner, the landing-page highlights and the docs model table. scripts/sync-models.mjs keeps it in step with the live Nebius catalog (run by .github/workflows/sync-models.yml). Hand edits are fine: the script only adds new ids, removes retired ones and moves the banner.",
+  "banner": {
+    "modelId": "thinkingmachines/Inkling-2-Small"
+  },
+  "defaultModelId": "zai-org/GLM-5.3-Flash",
+  "highlightLimit": 10,
+  "highlights": [
+    "thinkingmachines/Inkling-2-Small",
+    "moonshotai/Kimi-K3.1-Pro",
+    "meta-models/muse-spark-open",
+    "zai-org/GLM-5.3-Flash",
+    "zai-org/GLM-5.3",
+    "deepseek-ai/DeepSeek-V4-Pro-0813",
+    "moonshotai/Kimi-K3",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "MiniMaxAI/MiniMax-M3.1-Flash",
+    "Qwen/Qwen3.8-27B"
+  ],
+  "ignored": ["google/gemma-3-27b-it", "zai-org/GLM-5.2"],
+  "vendors": {
+    "zai-org": {
+      "label": "Z.ai",
+      "logo": "/zai-logo.svg"
+    },
+    "meta-models": {
+      "label": "Meta",
+      "logo": "/logos/meta.svg"
+    },
+    "deepseek-ai": {
+      "label": "DeepSeek",
+      "logo": "/logos/deepseek.svg"
+    },
+    "thinkingmachines": {
+      "label": "Thinking Machines",
+      "logo": "/logos/thinkingmachines.png"
+    },
+    "moonshotai": {
+      "label": "Moonshot AI",
+      "logo": "/logos/kimi.png"
+    },
+    "MiniMaxAI": {
+      "label": "MiniMax",
+      "logo": "/logos/minimax.png"
+    },
+    "Qwen": {
+      "label": "Qwen",
+      "logo": "/logos/qwen.png"
+    },
+    "reflection": {
+      "label": "Reflection AI",
+      "logo": null
+    },
+    "nvidia": {
+      "label": "NVIDIA",
+      "logo": null
+    },
+    "openai": {
+      "label": "OpenAI",
+      "logo": null
+    },
+    "NousResearch": {
+      "label": "Nous Research",
+      "logo": null
+    },
+    "google": {
+      "label": "Google",
+      "logo": null
+    }
+  },
+  "models": [
+    {
+      "id": "zai-org/GLM-5.3-Flash",
+      "name": "GLM 5.3 Flash",
+      "bestFor": "Fast, very low cost, agentic",
+      "note": "default · 1M context",
+      "href": "https://tokenfactory.nebius.com/endpoints?modals=endpoint-details&model-id=zai-org/GLM-5.3-Flash",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "zai-org/GLM-5.3",
+      "name": "GLM 5.3",
+      "bestFor": "Coding, reasoning, tool use",
+      "note": "coding and tool use",
+      "context": "1M",
+      "vision": false
+    },
+    {
+      "id": "meta-models/muse-spark-open",
+      "name": "Muse Spark Open",
+      "bestFor": "Meta's open MoE for coding + agentic",
+      "note": "Meta · 1M context · vision",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4-Pro-0813",
+      "name": "DeepSeek V4 Pro 0813",
+      "bestFor": "Reasoning and agentic coding",
+      "note": "979K context",
+      "context": "1M",
+      "vision": false
+    },
+    {
+      "id": "thinkingmachines/Inkling-2-Small",
+      "name": "Inkling 2 Small",
+      "bestFor": "Fast, cheap, images",
+      "note": "Thinking Machines · 1M context · vision",
+      "href": "https://tokenfactory.nebius.com/playground?models=thinkingmachines/Inkling-2-Small",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "moonshotai/Kimi-K3.1-Pro",
+      "name": "Kimi K3.1 Pro",
+      "bestFor": "Frontier coding + agentic",
+      "note": "Moonshot AI · 1M context · vision",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "moonshotai/Kimi-K3",
+      "name": "Kimi K3",
+      "bestFor": "Frontier coding + agentic",
+      "note": "frontier coding",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-M3",
+      "name": "MiniMax M3",
+      "bestFor": "Fast, cheap",
+      "context": "1M",
+      "vision": false
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "bestFor": "Fast, cheap, images",
+      "note": "fast 1M context",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "name": "MiniMax M3.1 Flash",
+      "bestFor": "Fast, cheap, images",
+      "note": "fast, images",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "reflection/beam",
+      "name": "Reflection Beam",
+      "bestFor": "Open MoE for coding + agentic",
+      "context": "1M",
+      "vision": false
+    },
+    {
+      "id": "Qwen/Qwen3.8-27B",
+      "name": "Qwen 3.8 27B",
+      "bestFor": "Coding + agentic, images",
+      "note": "coding, images",
+      "context": "262K",
+      "vision": true
+    },
+    {
+      "id": "nvidia/Nemotron-3.5-Super-VL",
+      "name": "Nemotron 3.5 Super VL",
+      "bestFor": "Multimodal, image descriptions",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "nvidia/Nemotron-3_5-Lightning",
+      "name": "Nemotron 3.5 Lightning",
+      "bestFor": "Lowest cost, long context",
+      "context": "1M",
+      "vision": false
+    },
+    {
+      "id": "nvidia/Nemotron-3-Ultra-550b-a55b",
+      "name": "Nemotron 3 Ultra",
+      "bestFor": "Reasoning + agentic",
+      "context": "1M",
+      "vision": false
+    },
+    {
+      "id": "nvidia/nemotron-3-super-120b-a12b",
+      "name": "Nemotron 3 Super",
+      "bestFor": "Reasoning, low cost",
+      "context": "262K",
+      "vision": false
+    },
+    {
+      "id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+      "name": "Nemotron 3 Nano",
+      "bestFor": "Lowest cost",
+      "context": "262K",
+      "vision": false
+    },
+    {
+      "id": "openai/gpt-oss-120b",
+      "name": "gpt-oss 120B",
+      "bestFor": "Open-weight reasoning",
+      "context": "131K",
+      "vision": false
+    },
+    {
+      "id": "NousResearch/Hermes-4-405B",
+      "name": "Hermes 4 405B",
+      "bestFor": "General + coding",
+      "context": "131K",
+      "vision": false
+    },
+    {
+      "id": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "name": "Qwen3 235B Instruct",
+      "bestFor": "General, no reasoning",
+      "context": "262K",
+      "vision": false
+    },
+    {
+      "id": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "name": "Qwen3 30B Instruct",
+      "bestFor": "Fast, cheap",
+      "context": "262K",
+      "vision": false
+    }
+  ]
+}
