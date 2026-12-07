@@ -1,11 +1,13 @@
 {
   "$comment": "Single source of truth for the models shown on nconnect.sh: the launch banner, the landing-page highlights and the docs model table. scripts/sync-models.mjs keeps it in step with the live Nebius catalog (run by .github/workflows/sync-models.yml). Hand edits are fine: the script only adds new ids, removes retired ones and moves the banner.",
   "banner": {
-    "modelId": "thinkingmachines/Inkling-2-Small"
+    "modelId": "zai-org/GLM-5.4"
   },
   "defaultModelId": "zai-org/GLM-5.3-Flash",
   "highlightLimit": 10,
   "highlights": [
+    "zai-org/GLM-5.4",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
     "thinkingmachines/Inkling-2-Small",
     "moonshotai/Kimi-K3.1-Pro",
     "meta-models/muse-spark-open",
@@ -13,9 +15,7 @@
     "zai-org/GLM-5.3",
     "deepseek-ai/DeepSeek-V4-Pro-0813",
     "moonshotai/Kimi-K3",
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    "MiniMaxAI/MiniMax-M3.1-Flash",
-    "Qwen/Qwen3.8-27B"
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   ],
   "ignored": ["google/gemma-3-27b-it", "zai-org/GLM-5.2"],
   "vendors": {
@@ -75,6 +75,24 @@
       "bestFor": "Fast, very low cost, agentic",
       "note": "default · 1M context",
       "href": "https://tokenfactory.nebius.com/endpoints?modals=endpoint-details&model-id=zai-org/GLM-5.3-Flash",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "zai-org/GLM-5.4",
+      "name": "GLM 5.4",
+      "bestFor": "Long context, reasoning, agentic coding",
+      "note": "Z.ai · 1M context · vision",
+      "href": "https://tokenfactory.nebius.com/playground?models=zai-org/GLM-5.4",
+      "context": "1M",
+      "vision": true
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+      "name": "DeepSeek V4.1 Flash 1017 fast",
+      "bestFor": "Fast, cheap, multimodal reasoning + tools",
+      "note": "DeepSeek · 1M context · vision",
+      "href": "https://tokenfactory.nebius.com/playground?models=deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
       "context": "1M",
       "vision": true
     },
@@ -212,13 +230,6 @@
       "name": "Hermes 4 405B",
       "bestFor": "General + coding",
       "context": "131K",
-      "vision": false
-    },
-    {
-      "id": "Qwen/Qwen3-235B-A22B-Instruct-2507",
-      "name": "Qwen3 235B Instruct",
-      "bestFor": "General, no reasoning",
-      "context": "262K",
       "vision": false
     },
     {
