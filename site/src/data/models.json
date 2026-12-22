@@ -161,14 +161,6 @@
       "vision": true
     },
     {
-      "id": "MiniMaxAI/MiniMax-M3.1-Flash",
-      "name": "MiniMax M3.1 Flash",
-      "bestFor": "Fast, cheap, images",
-      "note": "fast, images",
-      "context": "1M",
-      "vision": true
-    },
-    {
       "id": "reflection/beam",
       "name": "Reflection Beam",
       "bestFor": "Open MoE for coding + agentic",
