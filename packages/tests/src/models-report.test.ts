@@ -63,16 +63,16 @@ describe("nconnect models", () => {
     }
   });
 
-  test("a tier model missing from the live catalog still gets a row, flagged", () => {
-    // The live list omits the bundled Haiku-tier backend (Kimi K2.7 Code).
+  test("the Haiku tier never points at a model missing from the live catalog", () => {
+    // This live list has none of the Haiku-tier candidates, so the tier falls
+    // back to the default model instead of a model Nebius would answer 404 for.
     applyCatalog(buildCatalog([row("zai-org/GLM-5.3-Flash"), row("lab/other")]) as never);
     const haiku = claudeTierModels().HAIKU.definition.id;
     const rows = buildModelRows();
     const r = rows.find((x) => x.id === haiku);
     expect(r).toBeDefined();
     expect(r!.claudeTiers).toContain("Haiku");
-    expect(r!.inCatalog).toBe(false);
-    expect(formatModelsReport(rows)).toContain("missing from Nebius's live catalog");
+    expect(r!.inCatalog).toBe(true);
   });
 
   test("a bundled fallback absent from Nebius's list is flagged, not reported as live", () => {

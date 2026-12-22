@@ -10,7 +10,7 @@ import { NATIVE_IMAGE_LIMIT, sendsImagesNatively } from "./native-images.js";
 import { type IncomingMessage, type ServerResponse } from "node:http";
 import {
   AUTO_MODEL_ID,
-  CLAUDE_HAIKU_MODEL,
+  claudeHaikuModel,
   autoModelSelection,
   getClaudeSupportedModels,
   isAutoModel,
@@ -207,7 +207,7 @@ export async function handleProxyRequest(
     const requested = getClaudeSupportedModels().find(
       (m) => m.alias === body.model || m.definition.id === body.model,
     );
-    if (requested && requested.definition.id !== CLAUDE_HAIKU_MODEL.id) {
+    if (requested && requested.definition.id !== claudeHaikuModel().id) {
       void recordAgentModel(options.agent ?? "claude", requested.definition.id);
     }
   }
