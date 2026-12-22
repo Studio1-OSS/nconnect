@@ -3,6 +3,32 @@
 User-visible changes to NConnect, newest first. This changelog starts at
 0.14.0; earlier release history remains in Git.
 
+## 0.28.0 - 2026-12-22
+
+### Added
+
+- Install and launch in one command. Arguments after `sh -s --` are passed
+  to `nconnect` once it is installed:
+  `curl -fsSL https://nconnect.sh/install.sh | sh -s -- --model zai-org/GLM-5.4 claude`.
+  The installer reconnects the terminal before launching, so the Nebius API
+  key prompt and the offer to install a missing agent still work through the
+  pipe. With no arguments the installer behaves as before.
+
+### Fixed
+
+- Claude Code's Haiku tier (subagents set to Haiku, and Haiku in `/model`)
+  went to MiniMax M3.1 Flash, which Nebius has retired, so those calls failed
+  with "There's an issue with the selected model". The tier is now picked
+  from the live catalog: the first of MiniMax M3.1 Flash, Inkling 2 Small,
+  DeepSeek V4.1 Flash 1017 and Nemotron 3.5 Lightning that Nebius serves,
+  else the default model. Today that is Inkling 2 Small. In current Claude
+  Code, Explore runs on the session model and was not affected.
+
+### Removed
+
+- MiniMax M3.1 Flash and Qwen3 235B Instruct, no longer served by Nebius,
+  from the README and `llms.txt`.
+
 ## 0.27.0 - 2026-11-16
 
 ### Removed

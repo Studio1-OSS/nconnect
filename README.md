@@ -240,7 +240,6 @@ Other settings: `NCONNECT_AUTO_DECIDER_MODEL` (the Nebius model, Jev model or La
 | Kimi K3                          | Frontier coding + agentic      | 1M      | Yes    |
 | Muse Spark Open _(Meta)_         | Open MoE, coding + agentic     | 1M      | Yes    |
 | DeepSeek V4.1 Flash 1017 _(new)_ | Fast, cheap, images            | 1M      | Yes    |
-| MiniMax M3.1 Flash _(new)_       | Fast, cheap, images            | 1M      | Yes    |
 | Reflection Beam _(new)_          | Open MoE, coding + agentic     | 1M      | No     |
 | Qwen 3.8 27B _(new)_             | Coding + agentic, images       | 262K    | Yes    |
 | Nemotron 3.5 Super VL _(new)_    | Multimodal, image descriptions | 1M      | Yes    |
