@@ -32,12 +32,20 @@ One command installs the `nconnect`, `nclaude`, `nopencode`, `ncodex`, `npi`, `n
 curl -fsSL https://nconnect.sh/install.sh | sh
 ```
 
+To install and launch in one step, pass nconnect's arguments after `sh -s --` (model flag before the harness):
+
+```
+curl -fsSL https://nconnect.sh/install.sh | sh -s -- --model zai-org/GLM-5.4 claude
+```
+
+The installer then runs `nconnect` with those arguments on the user's terminal, so the first-run prompts (Nebius API key, optional agent install) still work through the pipe. Without a terminal (CI), set `NEBIUS_API_KEY` and have the agent CLI installed already.
+
 After install, restart your shell (or run the `export PATH=...` line it prints) so the commands are on PATH. The install:
 
 - Downloads the self-contained JS bundle to `~/.nconnect/bin/nconnect.js`.
 - Writes shell wrappers (`nconnect`, `ncodex`, `nclaude`, `nopencode`, `npi`, `nprime`, `nunreal`) that run the bundle with `bun`.
 - Links them into a writable directory on your PATH.
-- Does NOT install the underlying agent CLIs. If a tool is missing, nconnect prints its official install command and exits (Prime Agent: `curl -fsSL https://app.primeintellect.ai/prime-agent/install.sh | sh`).
+- Does NOT install the underlying agent CLIs by itself. If a tool is missing, nconnect shows its official install command and, in an interactive terminal, offers to run it after you confirm; otherwise it prints the command and exits (Prime Agent: `curl -fsSL https://app.primeintellect.ai/prime-agent/install.sh | sh`).
 
 To verify: `nconnect --version`.
 

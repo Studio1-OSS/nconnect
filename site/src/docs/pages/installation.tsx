@@ -49,6 +49,21 @@ export const installation: DocPage = {
           </Step>
         </Steps>
 
+        <H2 id="one-command">Install and launch in one command</H2>
+        <P>
+          Arguments after <Code>-s --</Code> are passed to <Code>nconnect</Code> once it is
+          installed, so one command installs NConnect, asks for your Nebius API key if none is
+          saved, offers to install the agent if it is missing, and launches it on the model you
+          name:
+        </P>
+        <CopyBox text={`${installCommand} -s -- --model zai-org/GLM-5.4 claude`} />
+        <P>
+          Swap <Code>claude</Code> for <Code>codex</Code> or any other harness, and the model id for
+          any model Nebius serves. Put <Code>--model</Code> before the harness name. In CI or
+          another non-interactive shell, set <Code>NEBIUS_API_KEY</Code> and install the agent
+          first.
+        </P>
+
         <Callout title="Where your keys live">
           Keys are saved in <Code>~/.nconnect/config.json</Code> and used only to authenticate
           requests to Nebius and Tavily. In an interactive terminal, a missing agent can be
