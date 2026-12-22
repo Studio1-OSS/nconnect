@@ -32,6 +32,14 @@ nconnect claude      # Claude Code on Nebius models (alias: nclaude)
 
 That's it. Your agent install is untouched: NConnect injects a base URL and API key per session and writes nothing permanent to your agent's config.
 
+Or install, set up your key and launch in one command. Arguments after `sh -s --` go to `nconnect` once it is installed:
+
+```bash
+curl -fsSL https://nconnect.sh/install.sh | sh -s -- --model zai-org/GLM-5.4 claude
+```
+
+It asks for your Nebius API key if none is saved (or reads `NEBIUS_API_KEY`), and offers to install Claude Code or Codex if it is missing.
+
 ## Supported agents
 
 | Agent                | Command             | Alias       | How it connects |

@@ -3,6 +3,11 @@
 #
 #   curl -fsSL https://nconnect.sh/install.sh | sh
 #
+# Arguments after `sh -s --` are passed to nconnect once it is installed, so a
+# single command can install, set up the API key and launch an agent:
+#
+#   curl -fsSL https://nconnect.sh/install.sh | sh -s -- --model zai-org/GLM-5.4 claude
+#
 # Installs the nconnect CLI as a Bun-target JS bundle at
 # ~/.nconnect/bin/nconnect.js, with a `nconnect` wrapper script on
 # PATH that runs it with `bun`. Installs Bun for the user if `bun` isn't on
@@ -279,6 +284,19 @@ esac
 if PATH="$BIN_DIR:$PATH" nconnect --version >/dev/null 2>&1; then
   ok "Verified: $(PATH="$BIN_DIR:$PATH" nconnect --version)"
   PATH="$BIN_DIR:$PATH" nconnect __telemetry-install-completed >/dev/null 2>&1 || true
+fi
+
+# --- 6. Launch straight away when given arguments ----------------------------
+if [ "$#" -gt 0 ]; then
+  bold "Installed. Launching: nconnect $*"
+  # Piped into sh, this script's stdin is the download, not the keyboard. Hand
+  # the terminal back so nconnect can ask for the API key and offer to install
+  # a missing agent. With no terminal (CI), launch as is: nconnect then needs
+  # NEBIUS_API_KEY in the environment and the agent already installed.
+  if (: </dev/tty) 2>/dev/null; then
+    exec "$BIN_DIR/nconnect" "$@" </dev/tty
+  fi
+  exec "$BIN_DIR/nconnect" "$@"
 fi
 
 bold "Done. Run \`nconnect help\` to get started."
