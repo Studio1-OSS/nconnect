@@ -127,4 +127,52 @@ printf "// test bundle\\n" > "$4"
       rmSync(home, { recursive: true, force: true });
     }
   });
+
+  test.each(shells)(
+    "installs, then launches nconnect with the arguments given under %s",
+    (shell) => {
+      const home = mkdtempSync(path.join(tmpdir(), "relay-install-launch-"));
+      try {
+        const tools = path.join(home, "tools");
+        mkdirSync(tools);
+        // bun prints what it was asked to run, so the launch shows up as output.
+        writeFileSync(path.join(tools, "bun"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
+        writeFileSync(path.join(tools, "curl"), '#!/bin/sh\nprintf "// test bundle\\n" > "$4"\n', {
+          mode: 0o755,
+        });
+        const env = {
+          HOME: home,
+          SHELL: "/bin/sh",
+          PATH: `${tools}:/usr/bin:/bin`,
+          NCONNECT_HOME: path.join(home, "nc"),
+          NCONNECT_ORIGIN: "https://installer.test",
+        };
+        // The one-command form: curl ... | sh -s -- --model <id> claude
+        const output = execFileSync(shell, ["-s", "--", "--model", "zai-org/GLM-5.4", "claude"], {
+          input: readFileSync(installer),
+          env,
+          encoding: "utf8",
+        });
+        expect(output).toContain("Installed. Launching: nconnect --model zai-org/GLM-5.4 claude");
+        expect(output).not.toContain("Done. Run");
+        expect(output.trim().split("\n").slice(-4)).toEqual([
+          path.join(home, "nc", "bin/nconnect.js"),
+          "--model",
+          "zai-org/GLM-5.4",
+          "claude",
+        ]);
+
+        // Without arguments it installs and stops, as before.
+        const plain = execFileSync(shell, [], {
+          input: readFileSync(installer),
+          env,
+          encoding: "utf8",
+        });
+        expect(plain).not.toContain("Launching");
+        expect(plain).toContain("Done. Run");
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
 });

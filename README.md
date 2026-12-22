@@ -32,6 +32,14 @@ nconnect claude      # Claude Code on Nebius models (alias: nclaude)
 
 That's it. Your agent install is untouched: NConnect injects a base URL and API key per session and writes nothing permanent to your agent's config.
 
+Or install, set up your key and launch in one command. Arguments after `sh -s --` go to `nconnect` once it is installed:
+
+```bash
+curl -fsSL https://nconnect.sh/install.sh | sh -s -- --model zai-org/GLM-5.4 claude
+```
+
+It asks for your Nebius API key if none is saved (or reads `NEBIUS_API_KEY`), and offers to install Claude Code or Codex if it is missing.
+
 ## Supported agents
 
 | Agent                | Command             | Alias       | How it connects |
@@ -232,7 +240,6 @@ Other settings: `NCONNECT_AUTO_DECIDER_MODEL` (the Nebius model, Jev model or La
 | Kimi K3                          | Frontier coding + agentic      | 1M      | Yes    |
 | Muse Spark Open _(Meta)_         | Open MoE, coding + agentic     | 1M      | Yes    |
 | DeepSeek V4.1 Flash 1017 _(new)_ | Fast, cheap, images            | 1M      | Yes    |
-| MiniMax M3.1 Flash _(new)_       | Fast, cheap, images            | 1M      | Yes    |
 | Reflection Beam _(new)_          | Open MoE, coding + agentic     | 1M      | No     |
 | Qwen 3.8 27B _(new)_             | Coding + agentic, images       | 262K    | Yes    |
 | Nemotron 3.5 Super VL _(new)_    | Multimodal, image descriptions | 1M      | Yes    |
