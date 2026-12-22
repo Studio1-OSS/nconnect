@@ -15,12 +15,12 @@ import {
   claudeRunsInBackground,
 } from "../../cli/src/lib/claude/core.js";
 import { isClaudeCompactionRequest } from "../../cli/src/lib/claude/compaction.js";
-import { CLAUDE_HAIKU_MODEL } from "../../cli/src/lib/claude/defaults.js";
+import { claudeHaikuModel } from "../../cli/src/lib/claude/defaults.js";
 import { handleProxyRequest } from "../../cli/src/lib/claude/proxy.js";
 import type { ClaudeProxyOptions } from "../../cli/src/lib/claude/proxy.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-const EXPECTED_HAIKU_MODEL_ID = CLAUDE_HAIKU_MODEL.anthropicAlias ?? CLAUDE_HAIKU_MODEL.id;
+const EXPECTED_HAIKU_MODEL_ID = claudeHaikuModel().anthropicAlias ?? claudeHaikuModel().id;
 
 describe("Claude proxy compatibility API", () => {
   test("disables Claude attribution for nconnect sessions", () => {
@@ -1185,8 +1185,8 @@ describe("Claude proxy compatibility API", () => {
     expect(response.body).toContain("EXPLORE_OK");
     expect(upstreamBodies).toHaveLength(1);
     expect(upstreamBodies[0]).toMatchObject({
-      model: CLAUDE_HAIKU_MODEL.id,
-      max_tokens: Math.min(64_000, CLAUDE_HAIKU_MODEL.limit.output, 28_000),
+      model: claudeHaikuModel().id,
+      max_tokens: Math.min(64_000, claudeHaikuModel().limit.output, 28_000),
       chat_template_kwargs: { clear_thinking: false },
       stream: true,
     });
@@ -1245,7 +1245,7 @@ describe("Claude proxy compatibility API", () => {
   // two call sites in stream.ts and chat-completions.ts.)
   describe.each([
     ["default", undefined, (): string => getDefaultModel().id, (): string => getDefaultModel().id],
-    ["off", "off", (): string => CLAUDE_HAIKU_MODEL.id, (): string => "moonshotai/Kimi-K3"],
+    ["off", "off", (): string => claudeHaikuModel().id, (): string => "moonshotai/Kimi-K3"],
   ])("background routing (%s)", (_label, setting, titleModel, classifierModel) => {
     test("streamed session-title request goes to the expected model", async () => {
       if (setting) vi.stubEnv("NCONNECT_BACKGROUND_MODEL", setting);

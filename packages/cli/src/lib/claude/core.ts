@@ -1,5 +1,5 @@
 import {
-  CLAUDE_HAIKU_MODEL_SELECTION,
+  claudeHaikuModelSelection,
   CLAUDE_MODEL_CAPABILITIES,
   getClaudeSupportedModels,
   resolveClaudeModel,
@@ -138,16 +138,13 @@ export function claudeTierModels(selectedAlias?: string): Record<ClaudeTier, Cla
   // `claude-fable-5-1`, which matches no Nebius model and silently falls back
   // to the session model - so the menu would advertise a model the user is
   // not getting. Fill it with the next distinct Nebius model instead.
-  const used = new Set([
-    defaultModel.alias,
-    secondaryModel.alias,
-    CLAUDE_HAIKU_MODEL_SELECTION.alias,
-  ]);
+  const haikuModel = claudeHaikuModelSelection();
+  const used = new Set([defaultModel.alias, secondaryModel.alias, haikuModel.alias]);
   const fableModel = supported.find((model) => !used.has(model.alias)) ?? secondaryModel;
   return {
     OPUS: defaultModel,
     SONNET: secondaryModel,
-    HAIKU: CLAUDE_HAIKU_MODEL_SELECTION,
+    HAIKU: haikuModel,
     FABLE: fableModel,
   };
 }

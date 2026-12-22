@@ -1,8 +1,8 @@
 import {
   GLM_5_2_ANTHROPIC_CAPABILITIES,
-  MINIMAX_M3_1_FLASH,
   getDefaultModel,
   getSelectableModels,
+  isInSourceCatalog,
   resolveModelByKeys,
   type ModelDefinition,
   findModelById,
@@ -33,17 +33,43 @@ export type ClaudeModelSelection = {
 };
 
 /**
- * The Haiku-tier backend for Claude Code's built-in subagents (Explore and the
- * like). MiniMax M3.1 Flash: fast, $0.15 / M input, 1M window, clean tool
- * calls. It was Kimi K2.7 Code until Nebius retired it (2026-11-16). It is
- * kept off the default model, since a request for this model is not recorded
- * as the user's pick.
+ * Candidates for the Haiku-tier backend of Claude Code's built-in subagents
+ * (Explore and the like), best first. The first one Nebius currently serves
+ * wins, so a retirement moves the tier to the next candidate instead of
+ * sending every subagent call to a model that answers 404. History: Kimi K2.7
+ * Code until Nebius retired it (2026-11-16), then MiniMax M3.1 Flash until it
+ * left the live catalog in December 2026. Inkling 2 Small is next: fast, clean
+ * tool calls, images, $0.30 / $1.00 per M. GLM 5.3 Flash is left out on
+ * purpose: it is the default model, and a request for the Haiku model is not
+ * recorded as the user's pick, so sharing it would stop NConnect remembering
+ * a switch back to the default.
  */
-export const CLAUDE_HAIKU_MODEL = MINIMAX_M3_1_FLASH;
-export const CLAUDE_HAIKU_MODEL_SELECTION: ClaudeModelSelection = {
-  alias: CLAUDE_HAIKU_MODEL.anthropicAlias ?? CLAUDE_HAIKU_MODEL.id,
-  definition: CLAUDE_HAIKU_MODEL,
-};
+export const CLAUDE_HAIKU_MODEL_CANDIDATES: readonly string[] = [
+  "MiniMaxAI/MiniMax-M3.1-Flash",
+  "thinkingmachines/Inkling-2-Small",
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "nvidia/Nemotron-3_5-Lightning",
+];
+
+/**
+ * The model behind Claude Code's Haiku tier, read from the active catalog: the
+ * first candidate in Nebius's own list (bundled fallback rows don't count,
+ * since a model Nebius has dropped would still 404), else the default model.
+ */
+export function claudeHaikuModel(): ModelDefinition {
+  for (const id of CLAUDE_HAIKU_MODEL_CANDIDATES) {
+    const model = findModelById(id);
+    if (model && isInSourceCatalog(id)) {
+      return model;
+    }
+  }
+  return getDefaultModel();
+}
+
+export function claudeHaikuModelSelection(): ClaudeModelSelection {
+  const definition = claudeHaikuModel();
+  return { alias: definition.anthropicAlias ?? definition.id, definition };
+}
 
 /**
  * Claude-routable models = every model in the live Nebius catalog plus the
@@ -56,10 +82,9 @@ export function getClaudeSupportedModels(): readonly ClaudeModelSelection[] {
     alias: definition.anthropicAlias ?? definition.id,
     definition,
   }));
-  const hasHaiku = selectable.some(
-    (model) => model.definition.id === CLAUDE_HAIKU_MODEL_SELECTION.definition.id,
-  );
-  return hasHaiku ? selectable : [...selectable, CLAUDE_HAIKU_MODEL_SELECTION];
+  const haiku = claudeHaikuModelSelection();
+  const hasHaiku = selectable.some((model) => model.definition.id === haiku.definition.id);
+  return hasHaiku ? selectable : [...selectable, haiku];
 }
 
 /**
