@@ -50,7 +50,8 @@ export default defineHarness({
     // OpenCode normally talks to Nebius directly. Auto is resolved inside the
     // daemon, so a launch on Auto is pointed at the daemon's session route
     // instead, holding the local session token rather than the Nebius key.
-    const auto = isAutoModel(ctx.main) ? resolveCodexModel(ctx.main) : undefined;
+    const requested = ctx.main ? resolveCodexModel(ctx.main) : undefined;
+    const auto = isAutoModel(ctx.main) ? requested : undefined;
     const endpoint = auto
       ? await meteredEndpoint({
           agent: HARNESS.OPENCODE,
@@ -59,7 +60,7 @@ export default defineHarness({
           model: auto.definition,
         })
       : undefined;
-    const modelId = auto?.id ?? ctx.main ?? OPENCODE_DEFAULT_MODEL;
+    const modelId = requested?.id ?? OPENCODE_DEFAULT_MODEL;
     const configJson = buildOpencodeConfigJson({
       modelId,
       ...(endpoint ? { baseUrl: endpoint.baseUrl } : {}),

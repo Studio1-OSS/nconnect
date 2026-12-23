@@ -175,4 +175,40 @@ printf "// test bundle\\n" > "$4"
       }
     },
   );
+
+  test.each(shells)("launches on the real terminal, not /dev/tty, under %s", (shell) => {
+    const home = mkdtempSync(path.join(tmpdir(), "relay-install-tty-"));
+    try {
+      const tools = path.join(home, "tools");
+      mkdirSync(tools);
+      // bun reports which terminal it got as stdin. On macOS /dev/tty cannot be
+      // watched with kqueue, which crashes Claude Code on launch.
+      writeFileSync(path.join(tools, "bun"), '#!/bin/sh\necho "stdin=$(tty)"\n', { mode: 0o755 });
+      writeFileSync(path.join(tools, "curl"), '#!/bin/sh\nprintf "// test bundle\\n" > "$4"\n', {
+        mode: 0o755,
+      });
+      // script(1) supplies the terminal; the installer itself arrives on a pipe.
+      const run = path.join(home, "run.sh");
+      writeFileSync(run, `cat "${installer}" | ${shell} -s -- claude\n`);
+      const args =
+        process.platform === "darwin"
+          ? ["-q", "/dev/null", "/bin/sh", run]
+          : ["-qec", `/bin/sh "${run}"`, "/dev/null"];
+      const output = execFileSync("script", args, {
+        env: {
+          HOME: home,
+          SHELL: "/bin/sh",
+          PATH: `${tools}:/usr/bin:/bin`,
+          NCONNECT_HOME: path.join(home, "nc"),
+          NCONNECT_ORIGIN: "https://installer.test",
+        },
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      const launched = output.slice(output.indexOf("Installed. Launching: nconnect claude"));
+      expect(launched).toMatch(/stdin=\/dev\/(ttys|pts\/)\d+/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
 });

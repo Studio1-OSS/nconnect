@@ -9,7 +9,12 @@ import {
   type NebiusApiModel,
 } from "@nconnect/models";
 import { nconnectHome } from "./global-config.js";
-import { readJsonIfExists, resolveNebiusApiKey, writeJsonAtomic } from "./nebius-core.js";
+import {
+  readJsonIfExists,
+  resolveNebiusApiKey,
+  resolveNebiusBaseUrl,
+  writeJsonAtomic,
+} from "./nebius-core.js";
 
 /**
  * Load the live Nebius model catalog and install it as the active one.
@@ -25,6 +30,11 @@ import { readJsonIfExists, resolveNebiusApiKey, writeJsonAtomic } from "./nebius
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const FETCH_TIMEOUT_MS = 3000;
+/**
+ * Second try when there is no cached list to fall back on (a first launch). The
+ * bundled list lacks newer models, so waiting beats refusing a valid --model.
+ */
+const FIRST_RUN_FETCH_TIMEOUT_MS = 10_000;
 
 /**
  * models.dev metadata (tool/reasoning flags, output caps, release dates) that
@@ -124,6 +134,17 @@ export function activeCatalogSource(): CatalogSource {
   return catalogSource;
 }
 
+let keyRejected = false;
+
+/**
+ * True when Nebius refused the key (401) on the last catalog fetch. Never set
+ * with a custom NEBIUS_BASE_URL: the catalog always comes from Nebius itself,
+ * and that endpoint's key need not be valid there.
+ */
+export function catalogKeyRejected(): boolean {
+  return keyRejected;
+}
+
 export async function initModelCatalog(options: InitModelCatalogOptions = {}): Promise<void> {
   if (inFlight && !options.force) {
     return inFlight;
@@ -171,9 +192,14 @@ async function loadCatalog(options: InitModelCatalogOptions): Promise<void> {
     return;
   }
 
-  const models = await fetchVerboseModels(apiKey, baseUrl);
+  const hasCache = cached && Array.isArray(cached.models) && cached.models.length > 0;
+  let { models, status } = await fetchVerboseModels(apiKey, baseUrl, FETCH_TIMEOUT_MS);
+  if (models.length === 0 && status !== 401 && !hasCache) {
+    ({ models, status } = await fetchVerboseModels(apiKey, baseUrl, FIRST_RUN_FETCH_TIMEOUT_MS));
+  }
+  keyRejected = status === 401 && resolveNebiusBaseUrl() === baseUrl;
   if (models.length === 0) {
-    if (cached && Array.isArray(cached.models) && cached.models.length > 0) {
+    if (hasCache) {
       applyCatalog(buildCatalog(cached.models, await modelsDevLoad));
       catalogSource = "cache";
     }
@@ -191,19 +217,26 @@ async function loadCatalog(options: InitModelCatalogOptions): Promise<void> {
   });
 }
 
-async function fetchVerboseModels(apiKey: string, baseUrl: string): Promise<NebiusApiModel[]> {
+/** Never throws: a failed or timed-out fetch is an empty list with no status. */
+async function fetchVerboseModels(
+  apiKey: string,
+  baseUrl: string,
+  timeoutMs: number,
+): Promise<{ models: NebiusApiModel[]; status?: number }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${baseUrl}/models?verbose=true`, {
       headers: { Authorization: `Bearer ${apiKey}` },
       signal: controller.signal,
     });
     if (!res.ok) {
-      return [];
+      return { models: [], status: res.status };
     }
     const body = (await res.json()) as { data?: NebiusApiModel[] };
-    return Array.isArray(body.data) ? body.data : [];
+    return { models: Array.isArray(body.data) ? body.data : [], status: res.status };
+  } catch {
+    return { models: [] };
   } finally {
     clearTimeout(timer);
   }

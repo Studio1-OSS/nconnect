@@ -30,8 +30,11 @@ export default defineHarness({
     // Model precedence: explicit --model/--main wins and is remembered;
     // otherwise the last model used (persisted by the daemon on /model changes),
     // then the default. A stale/invalid stored id safely falls back.
-    const requested = ctx.main ?? (await readAgentModelPreference("claude"));
-    const selectedModel = resolveClaudeModelSafe(requested);
+    // An explicit id that does not exist is an error: launching on another
+    // model would bill the user for one they did not ask for.
+    const selectedModel = ctx.main
+      ? resolveClaudeModel(ctx.main)
+      : resolveClaudeModelSafe(await readAgentModelPreference("claude"));
     if (ctx.main) {
       await recordAgentModel("claude", selectedModel.definition.id);
     }

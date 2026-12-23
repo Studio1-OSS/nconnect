@@ -10,6 +10,7 @@ import {
   resolveStoredTavilyApiKey,
   setGlobalTavilyApiKey,
 } from "../global-config.js";
+import { checkNebiusApiKey } from "../api-key-check.js";
 import { VERSION } from "../version.js";
 
 export function printHelp() {
@@ -74,8 +75,14 @@ export async function runConfigure(home = os.homedir()): Promise<boolean> {
   clack.log.info(`Detected tools:\n${lines.join("\n")}`);
 
   const existing = resolveStoredApiKey((await readGlobalConfig(home)).apiKey);
-  let apiKey = existing || process.env.NEBIUS_API_KEY || "";
-  if (!apiKey) {
+  let apiKey = existing || process.env.NEBIUS_API_KEY?.trim() || "";
+  if (apiKey && (await checkNebiusApiKey(apiKey)) === "rejected") {
+    clack.log.warn(
+      `Nebius rejected the ${existing ? "saved API key" : "API key in NEBIUS_API_KEY"}. Enter a new one.`,
+    );
+    apiKey = "";
+  }
+  while (!apiKey) {
     const entered = await clack.password({
       message: "Nebius API key (from https://tokenfactory.nebius.com/?modals=create-api-key):",
       validate: (value) => (value?.trim() ? undefined : "An API key is required"),
@@ -83,6 +90,14 @@ export async function runConfigure(home = os.homedir()): Promise<boolean> {
     if (clack.isCancel(entered)) {
       clack.cancel("Cancelled.");
       return false;
+    }
+    const status = await checkNebiusApiKey(entered.trim());
+    if (status === "rejected") {
+      clack.log.error("Nebius rejected that key. Check that you copied all of it and try again.");
+      continue;
+    }
+    if (status === "unknown") {
+      clack.log.warn("Could not reach Nebius to check the key. Saving it anyway.");
     }
     apiKey = entered.trim();
   }

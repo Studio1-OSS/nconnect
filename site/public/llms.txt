@@ -282,7 +282,7 @@ nconnect daemon stop
 ## Troubleshooting
 
 - **"No Nebius API key found"** - run `nconnect configure` or set `NEBIUS_API_KEY`.
-- **A tool command is not found** - nconnect does not install the agent CLIs for you. It prints the official install command (e.g. `npm install -g @openai/codex`) and the docs link when the tool is missing; install it, then re-run.
+- **A tool command is not found** - in a terminal, nconnect shows the official install command and offers to run it. Without a terminal it prints the command (e.g. `npm install -g @openai/codex`) and the docs link and exits; install it, then re-run.
 - **Web search fails in Claude Code** - set an Exa API key via `nconnect configure`. Without it, searches return a clear "TAVILY_API_KEY not set" error.
 - **Headless run hangs and produces no edits** - you forgot `< /dev/null`. Close stdin and relaunch; see the Headless usage section.
 - **Cost seems high for a small change** - the agent over-documented. Scope the task tighter and add a "don't over-explain" instruction.

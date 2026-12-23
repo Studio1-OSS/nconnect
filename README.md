@@ -89,7 +89,7 @@ nconnect configure
 
 You can also set `NEBIUS_API_KEY` / `TAVILY_API_KEY` in the environment instead.
 
-> NConnect never installs agents for you. If the underlying agent CLI (Claude Code, Codex, etc.) is missing, it prints the official install command and exits.
+> If the underlying agent CLI (Claude Code, Codex, etc.) is missing, NConnect shows the official install command and offers to run it. It never installs anything without asking.
 
 ## Usage
 

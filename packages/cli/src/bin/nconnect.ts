@@ -413,14 +413,9 @@ async function main() {
 
   const invocation = resolveHarnessInvocation(parsed.positional, parsed.flags);
 
-  // First-run key setup only matters for the harness-launching commands.
-  if (
-    (invocation.command === "claude" ||
-      invocation.command === "codex" ||
-      invocation.command === "opencode" ||
-      invocation.command === "pi") &&
-    invocation.command !== undefined
-  ) {
+  // First-run key setup only matters for the harness-launching commands, and
+  // not when the key for this run was given on the command line.
+  if (isHarnessCommand(invocation.command) && !invocation.flags.apiKey?.trim()) {
     if (!(await ensureConfiguredForInteractiveLaunch())) {
       throw new Error("No Nebius API key found. Run `nconnect configure` or set NEBIUS_API_KEY.");
     }
