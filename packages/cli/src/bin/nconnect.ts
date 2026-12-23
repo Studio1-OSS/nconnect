@@ -13,7 +13,7 @@ import {
   resolveStoredTavilyApiKey,
   resolveStoredApiKey,
 } from "../lib/global-config.js";
-import { maybeSelfUpdate } from "../lib/autoupdate.js";
+import { cleanUpRetiredWrapperCommands, maybeSelfUpdate } from "../lib/autoupdate.js";
 import {
   applyLegacyEnv,
   legacyMigrationNotice,
@@ -164,6 +164,11 @@ async function main() {
   } catch {
     // Best-effort; a failed migration must never block the CLI.
   }
+
+  // Remove wrapper commands this release retired (the `ngrok` alias, which hid
+  // the real ngrok). Runs even with auto-update turned off: it is a fix for
+  // what an earlier install left behind, not an update. Never throws.
+  await cleanUpRetiredWrapperCommands();
 
   // Self-update first (throttled, bounded, never throws). Placed before arg
   // parsing so even `nconnect help` keeps an install current, but it's a

@@ -85,7 +85,7 @@ nconnect opencode [...]     # alias: nopencode (OpenCode)
 nconnect prime [...]        # alias: nprime   (Prime Agent, PrimeIntellect)
 nconnect hermes [...]       # alias: nhermes  (Hermes Agent, Nous Research; `hermes desktop`)
 nconnect deepseek [...]     # alias: ndeepseek (DeepSeek Harness, alpha)
-nconnect grok [...]         # alias: ngrok    (Grok Build UI on Nebius models)
+nconnect grok [...]         # no alias (ngrok is the tunnel tool) (Grok Build UI on Nebius models)
 
 nconnect models [--all] [--json]  # live model lineup: ids, context, $/M prices, default, Claude Code tier per model
 nconnect usage [--last 7d]  # local spend report by model and tool

@@ -1,5 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -207,6 +215,53 @@ printf "// test bundle\\n" > "$4"
       });
       const launched = output.slice(output.indexOf("Installed. Launching: nconnect claude"));
       expect(launched).toMatch(/stdin=\/dev\/(ttys|pts\/)\d+/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("removes the retired ngrok alias an earlier release installed, and adds none", () => {
+    const home = mkdtempSync(path.join(tmpdir(), "relay-install-ngrok-"));
+    try {
+      const tools = path.join(home, "tools");
+      mkdirSync(tools);
+      writeFileSync(path.join(tools, "bun"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
+      writeFileSync(path.join(tools, "curl"), '#!/bin/sh\nprintf "// test bundle\\n" > "$4"\n', {
+        mode: 0o755,
+      });
+      const nconnectHome = path.join(home, "nc");
+      const binDir = path.join(nconnectHome, "bin");
+      mkdirSync(binDir, { recursive: true });
+      // What 0.28.1 and earlier left behind: our wrapper, linked onto PATH.
+      const oldWrapper = path.join(binDir, "ngrok");
+      writeFileSync(
+        oldWrapper,
+        `#!/usr/bin/env sh\nexec bun "${path.join(binDir, "nconnect.js")}" grok "$@"\n`,
+        { mode: 0o755 },
+      );
+      symlinkSync(oldWrapper, path.join(tools, "ngrok"));
+      // A real ngrok further along PATH must survive and become reachable.
+      const realBin = path.join(home, "real-bin");
+      mkdirSync(realBin);
+      writeFileSync(path.join(realBin, "ngrok"), "#!/bin/sh\necho real ngrok\n", { mode: 0o755 });
+
+      const output = execFileSync("/bin/sh", [], {
+        input: readFileSync(installer),
+        env: {
+          HOME: home,
+          SHELL: "/bin/sh",
+          PATH: `${tools}:${realBin}:/usr/bin:/bin`,
+          NCONNECT_HOME: nconnectHome,
+          NCONNECT_ORIGIN: "https://installer.test",
+        },
+        encoding: "utf8",
+      });
+      expect(output).toContain("Removed old nconnect shadow command");
+      expect(output).toContain("Removed old nconnect alias");
+      expect(output).not.toMatch(/Wrappers installed:[^→]*ngrok/);
+      expect(existsSync(oldWrapper)).toBe(false);
+      expect(existsSync(path.join(tools, "ngrok"))).toBe(false);
+      expect(readFileSync(path.join(realBin, "ngrok"), "utf8")).toContain("real ngrok");
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

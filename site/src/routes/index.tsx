@@ -118,7 +118,7 @@ const agents: Agent[] = [
   },
   {
     name: "Grok Build",
-    command: "ngrok",
+    command: "nconnect grok",
     status: "Provider config",
     mark: <GrokMark />,
     blurb:

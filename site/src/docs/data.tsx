@@ -86,7 +86,7 @@ export const harnesses: Array<{
   {
     name: "Grok Build",
     tutorial: "kimi-k3-grok-build",
-    command: "ngrok",
+    command: "nconnect grok",
     mode: "Spawned",
     note: "xAI's terminal harness; your key never reaches api.x.ai.",
     logo: <GrokMark />,

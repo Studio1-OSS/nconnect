@@ -12,7 +12,8 @@
 # ~/.nconnect/bin/nconnect.js, with a `nconnect` wrapper script on
 # PATH that runs it with `bun`. Installs Bun for the user if `bun` isn't on
 # PATH. Also installs `nclaude`, `nopencode`, `ncodex`, `npi`, `nprime`,
-# `nhermes`, `ndeepseek`, `ngrok`, and `nunreal` convenience wrappers.
+# `nhermes`, `ndeepseek`, and `nunreal` convenience wrappers. (Grok Build has no
+# short alias: `ngrok` would hide the real ngrok. Use `nconnect grok`.)
 #
 # After install, the CLI prompts once for a Nebius API key on first use
 # (Enter skips - the key is optional). The CLI self-updates in the background.
@@ -120,19 +121,13 @@ exec bun "$BIN_DIR/nconnect.js" deepseek "\$@"
 EOF
 chmod +x "$BIN_DIR/ndeepseek"
 
-cat > "$BIN_DIR/ngrok" <<EOF
-#!/usr/bin/env sh
-exec bun "$BIN_DIR/nconnect.js" grok "\$@"
-EOF
-chmod +x "$BIN_DIR/ngrok"
-
 cat > "$BIN_DIR/nunreal" <<EOF
 #!/usr/bin/env sh
 exec bun "$BIN_DIR/nconnect.js" unreal "\$@"
 EOF
 chmod +x "$BIN_DIR/nunreal"
 
-ok "Wrappers installed: nconnect, nclaude, nopencode, ncodex, npi, nprime, nhermes, ndeepseek, ngrok, nunreal → $BIN_DIR"
+ok "Wrappers installed: nconnect, nclaude, nopencode, ncodex, npi, nprime, nhermes, ndeepseek, nunreal → $BIN_DIR"
 
 # Remove old nconnect-owned wrappers that used the upstream agent names.
 # Current installs must never shadow `claude`, `codex`, or `opencode`; users
@@ -163,6 +158,8 @@ remove_legacy_shadow_wrapper() {
 remove_legacy_shadow_wrapper claude
 remove_legacy_shadow_wrapper codex
 remove_legacy_shadow_wrapper opencode
+# Earlier releases installed `ngrok` for Grok Build, which hid the real ngrok.
+remove_legacy_shadow_wrapper ngrok
 
 # --- 4. Link into the current PATH when possible -----------------------------
 find_writable_path_dir() {
@@ -237,8 +234,19 @@ if LINK_DIR="$(find_writable_path_dir)"; then
   install_link nprime "$BIN_DIR/nprime"
   install_link nhermes "$BIN_DIR/nhermes"
   install_link ndeepseek "$BIN_DIR/ndeepseek"
-  install_link ngrok "$BIN_DIR/ngrok"
   install_link nunreal "$BIN_DIR/nunreal"
+
+  # Drop the link earlier releases made for the retired `ngrok` alias. Only a
+  # link into our bin dir goes; a real ngrok there is never touched.
+  old_ngrok="$LINK_DIR/ngrok"
+  if [ -L "$old_ngrok" ]; then
+    case "$(readlink "$old_ngrok" 2>/dev/null || true)" in
+      "$BIN_DIR"/*|*/.nconnect/bin/*)
+        rm -f "$old_ngrok"
+        ok "Removed old nconnect alias: $old_ngrok (use nconnect grok)"
+        ;;
+    esac
+  fi
   if [ "$links_changed" -gt 0 ]; then
     ok "Linked $links_changed command(s) into current PATH → $LINK_DIR"
   fi

@@ -52,7 +52,7 @@ It asks for your Nebius API key if none is saved (or reads `NEBIUS_API_KEY`), an
 | **Prime Agent**      | `nconnect prime`    | `nprime`    | Direct          |
 | **Hermes**           | `nconnect hermes`   | `nhermes`   | Direct          |
 | **DeepSeek Harness** | `nconnect deepseek` | `ndeepseek` | Direct (alpha)  |
-| **Grok Build**       | `nconnect grok`     | `ngrok`     | Direct          |
+| **Grok Build**       | `nconnect grok`     | none        | Direct          |
 
 ## Why NConnect
 
