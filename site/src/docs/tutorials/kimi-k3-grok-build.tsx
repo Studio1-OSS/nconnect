@@ -13,7 +13,6 @@ import {
 const setup: Setup = {
   harness: "Grok Build",
   harnessId: "grok",
-  alias: "ngrok",
   binary: "grok",
   install: "curl -fsSL https://x.ai/cli/install.sh | bash",
   modelId: "moonshotai/Kimi-K3",

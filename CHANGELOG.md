@@ -3,6 +3,16 @@
 User-visible changes to NConnect, newest first. This changelog starts at
 0.14.0; earlier release history remains in Git.
 
+## Unreleased
+
+### Removed
+
+- The `ngrok` alias for Grok Build. NConnect's bin directory comes first on
+  PATH, so the alias hid the real ngrok tunnel tool for anyone who has both.
+  Use `nconnect grok`. The installer no longer creates it, and the CLI deletes
+  the one an earlier install left (only NConnect's own wrapper, and PATH links
+  to it; a real or edited `ngrok` is never touched), even with auto-update off.
+
 ## 0.28.1 - 2026-12-24
 
 ### Fixed

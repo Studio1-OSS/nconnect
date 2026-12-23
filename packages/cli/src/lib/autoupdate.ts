@@ -10,7 +10,7 @@
  * an update problem must never block or crash the user's actual command.
  */
 
-import { access, readFile, writeFile, rename, stat } from "node:fs/promises";
+import { access, readFile, readlink, writeFile, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { VERSION } from "./version.js";
@@ -188,8 +188,74 @@ const WRAPPER_COMMANDS: ReadonlyArray<{ name: string; harness: string }> = [
   { name: "nprime", harness: "prime" },
   { name: "nhermes", harness: "hermes" },
   { name: "ndeepseek", harness: "deepseek" },
+];
+
+/**
+ * Wrapper commands earlier releases installed and this one removes. `ngrok`
+ * (Grok Build) hid the real ngrok tunnel tool, because the install dir comes
+ * first on PATH. Grok stays available as `nconnect grok`.
+ */
+const RETIRED_WRAPPER_COMMANDS: ReadonlyArray<{ name: string; harness: string }> = [
   { name: "ngrok", harness: "grok" },
 ];
+
+/**
+ * Delete retired wrappers from the install dir, and links to them from PATH
+ * dirs. Only our own wrapper is removed: a file that does not run this bundle
+ * for that harness (a real ngrok, or a wrapper the user edited) is left alone.
+ * Never throws.
+ */
+export async function removeRetiredWrapperCommands(
+  binDir: string,
+  bundle: string,
+  pathEnv: string | undefined,
+): Promise<string[]> {
+  const removed: string[] = [];
+  for (const { name, harness } of RETIRED_WRAPPER_COMMANDS) {
+    const target = path.join(binDir, name);
+    try {
+      const text = await readFile(target, "utf8");
+      const lines = text.trim().split("\n");
+      const ours =
+        lines.length === 2 &&
+        lines[0] === "#!/usr/bin/env sh" &&
+        lines[1] === `exec bun "${bundle}" ${harness} "$@"`;
+      if (ours) {
+        await unlink(target);
+        removed.push(name);
+      }
+    } catch {
+      // missing or unreadable: nothing of ours to remove
+    }
+    for (const dir of (pathEnv ?? "").split(path.delimiter)) {
+      if (!dir || path.resolve(dir) === path.resolve(binDir)) {
+        continue;
+      }
+      const link = path.join(dir, name);
+      try {
+        if ((await readlink(link)) === target) {
+          await unlink(link);
+        }
+      } catch {
+        // not a link, or not ours
+      }
+    }
+  }
+  return removed;
+}
+
+/** Remove retired wrappers from this install. No-op for a dev/source run. */
+export async function cleanUpRetiredWrapperCommands(): Promise<void> {
+  try {
+    if (!isInstalledBundle()) {
+      return;
+    }
+    const bundle = installedBundlePath();
+    await removeRetiredWrapperCommands(path.dirname(bundle), bundle, process.env.PATH);
+  } catch {
+    // Best-effort: leftover cleanup must never block the CLI.
+  }
+}
 
 /**
  * Create any missing wrapper scripts next to the installed bundle. Never

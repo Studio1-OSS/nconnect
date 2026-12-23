@@ -15,7 +15,8 @@ export type Setup = {
   /** `nconnect <harnessId>` subcommand, e.g. "claude". */
   harnessId: string;
   /** Short wrapper the installer adds, e.g. "nclaude". */
-  alias: string;
+  /** Short alias, if the harness has one. Grok Build has none: `ngrok` would hide the real ngrok. */
+  alias?: string;
   /** Binary NConnect looks for on PATH. */
   binary: string;
   /** Vendor install command (HARNESS_INSTALL in the CLI). */
@@ -74,7 +75,13 @@ export function SetupSteps({
       <Steps>
         <Step title="Install NConnect">
           <P>
-            This installs the CLI and the <Code>{setup.alias}</Code> alias, plus Bun if needed.
+            {setup.alias ? (
+              <>
+                This installs the CLI and the <Code>{setup.alias}</Code> alias, plus Bun if needed.
+              </>
+            ) : (
+              <>This installs the CLI, plus Bun if needed.</>
+            )}
           </P>
           <CopyBox text={installCommand} />
         </Step>
@@ -104,13 +111,14 @@ export function SetupSteps({
  * every other harness drops it so NConnect can pin the provider.
  */
 export function FlagOrder({ setup }: { setup: Setup }) {
+  const command = setup.alias ?? `nconnect ${setup.harnessId}`;
   const readsTrailingModel = setup.harnessId === "codex" || setup.harnessId === "unreal";
   if (readsTrailingModel) {
     return (
       <Callout title="Either flag position works">
-        {setup.harness} also accepts the model after the alias, so{" "}
+        {setup.harness} also accepts the model after the harness name, so{" "}
         <Code>
-          {setup.alias} --model {setup.modelId}
+          {command} --model {setup.modelId}
         </Code>{" "}
         is equivalent. NConnect remembers the model you pick for the next launch.
       </Callout>
@@ -120,8 +128,8 @@ export function FlagOrder({ setup }: { setup: Setup }) {
     <Callout tone="warning" title={`Put --model before ${setup.harnessId}`}>
       Arguments after <Code>{setup.harnessId}</Code> go to {setup.harness} itself, and NConnect
       drops a forwarded <Code>--model</Code> so it can pin the provider.{" "}
-      <Code>{setup.alias} --model ...</Code> therefore launches the default model, not the one you
-      asked for.
+      <Code>{command} --model ...</Code> therefore launches the default model, not the one you asked
+      for.
     </Callout>
   );
 }

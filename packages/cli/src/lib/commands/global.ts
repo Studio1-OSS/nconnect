@@ -41,7 +41,7 @@ Usage:
   nconnect prime [...]       (alias: nprime)
   nconnect hermes [...]      (alias: nhermes; "hermes desktop" for the app)
   nconnect deepseek [...]    (alpha, alias: ndeepseek)
-  nconnect grok [...]        (alias: ngrok; Grok's UI on Nebius models)
+  nconnect grok [...]        (Grok's UI on Nebius models)
   nconnect unreal [...]      (alias: nunreal; Unreal Agent runner on Nebius models)
 
 Extra args after codex/claude/pi/opencode/prime/unreal are passed through.

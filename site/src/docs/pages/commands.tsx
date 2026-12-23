@@ -32,9 +32,10 @@ export const commandsPage: DocPage = {
     return (
       <>
         <P>
-          Each harness also has a short alias (<Code>nclaude</Code>, <Code>ncodex</Code>,{" "}
-          <Code>nhermes</Code>, <Code>ngrok</Code> and so on), equivalent to{" "}
-          <Code>nconnect &lt;harness&gt;</Code>. See <a href="/docs/harnesses">Harnesses</a>.
+          Most harnesses also have a short alias (<Code>nclaude</Code>, <Code>ncodex</Code>,{" "}
+          <Code>nhermes</Code> and so on), equivalent to <Code>nconnect &lt;harness&gt;</Code>. Grok
+          Build has none, because <Code>ngrok</Code> is the ngrok tunnel tool: use{" "}
+          <Code>nconnect grok</Code>. See <a href="/docs/harnesses">Harnesses</a>.
         </P>
         <Table head={["Command", "What it does"]}>
           {commands.map(([cmd, what]) => (
