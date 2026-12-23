@@ -1,3 +1,5 @@
+import { delimiter, join } from "node:path";
+
 export const HARNESS = {
   CLAUDE: "claude",
   CODEX: "codex",
@@ -49,13 +51,25 @@ export const HARNESS_LABEL: Record<HarnessId, string> = {
   [HARNESS.UNREAL]: "Unreal Agent",
 };
 
-export const HARNESS_INSTALL: Record<HarnessId, { command: string; url: string }> = {
+export type HarnessInstall = {
+  command: string;
+  url: string;
+  /** Vendor installer to use when `command` needs npm and npm is missing. */
+  withoutNpm?: string;
+};
+
+// npm 12 skips packages' install scripts unless they are allowed by name. Claude
+// Code and OpenCode fetch their native binary in one, so without
+// `--allow-scripts` the install "succeeds" and leaves a command that cannot run.
+export const HARNESS_INSTALL: Record<HarnessId, HarnessInstall> = {
   [HARNESS.CLAUDE]: {
-    command: "npm install -g @anthropic-ai/claude-code",
+    command: "npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code",
+    withoutNpm: "curl -fsSL https://claude.ai/install.sh | bash",
     url: "https://docs.anthropic.com/en/docs/claude-code/setup",
   },
   [HARNESS.CODEX]: {
     command: "npm install -g @openai/codex",
+    withoutNpm: "curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh",
     url: "https://github.com/openai/codex",
   },
   [HARNESS.DEEPSEEK]: {
@@ -71,7 +85,8 @@ export const HARNESS_INSTALL: Record<HarnessId, { command: string; url: string }
     url: "https://hermes-agent.nousresearch.com/docs/",
   },
   [HARNESS.OPENCODE]: {
-    command: "npm install -g opencode-ai@latest",
+    command: "npm install -g --allow-scripts=opencode-ai opencode-ai@latest",
+    withoutNpm: "curl -fsSL https://opencode.ai/install | bash",
     url: "https://github.com/anomalyco/opencode",
   },
   [HARNESS.PI]: {
@@ -88,3 +103,36 @@ export const HARNESS_INSTALL: Record<HarnessId, { command: string; url: string }
     url: "https://github.com/unreallabsai/unreal-agent/releases",
   },
 };
+
+/**
+ * Where each vendor installer puts its binary when that directory may not be on
+ * PATH yet: the installers edit shell profiles, which a running shell has not
+ * re-read, and `go install` never touches PATH at all.
+ */
+export function harnessBinDirs(
+  harness: HarnessId,
+  home: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  switch (harness) {
+    case HARNESS.CLAUDE:
+    case HARNESS.CODEX:
+    case HARNESS.HERMES:
+    case HARNESS.PRIME:
+      return [join(home, ".local", "bin")];
+    case HARNESS.GROK:
+      return [join(home, ".grok", "bin")];
+    case HARNESS.OPENCODE:
+      return [join(home, ".opencode", "bin")];
+    case HARNESS.UNREAL: {
+      const gopaths = env.GOPATH?.split(delimiter).filter(Boolean) ?? [];
+      return [
+        ...(env.GOBIN ? [env.GOBIN] : []),
+        ...gopaths.map((dir) => join(dir, "bin")),
+        join(home, "go", "bin"),
+      ];
+    }
+    default:
+      return [];
+  }
+}

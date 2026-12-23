@@ -1,8 +1,13 @@
 import os from "node:os";
 import { ALL_HARNESSES, HARNESS_LABEL, type HarnessId } from "../harness.js";
 import { loadHarness, isHarnessImplemented } from "../harness-registry.js";
-import { detectInstalledHarness, missingHarnessMessage } from "../detect.js";
-import { initModelCatalog } from "../model-catalog-init.js";
+import { detectInstalledHarness, ensureBinDirOnPath, missingHarnessMessage } from "../detect.js";
+import { resolveClaudeModel } from "../claude/defaults.js";
+import {
+  activeCatalogSource,
+  catalogKeyRejected,
+  initModelCatalog,
+} from "../model-catalog-init.js";
 import type { HarnessContext, HarnessResult } from "../harness-types.js";
 
 export async function dispatchHarnessCommand(
@@ -33,13 +38,48 @@ export async function dispatchHarnessCommand(
     }
   }
 
+  const { path: binPath } = detectInstalledHarness(harnessName);
+  if (binPath) {
+    ensureBinDirOnPath(binPath);
+  }
+
   const ctx = { home: os.homedir(), ...flags };
   // Refresh the live Nebius catalog before spawning so model resolution, the
   // Claude model-menu env, and the OpenCode/Pi generated configs reflect what
   // Nebius serves. Best-effort; falls back to the bundled snapshot.
-  await initModelCatalog({ home: ctx.home });
+  await initModelCatalog({
+    home: ctx.home,
+    ...(flags.apiKey ? { apiKey: flags.apiKey } : {}),
+  });
+  assertLaunchable(flags.main);
   const result = await harnessModule.run(ctx);
   renderResult(result, flags);
+}
+
+/**
+ * Stop before launching when the agent could only fail or run on the wrong
+ * model: Nebius refused the key, or the model asked for cannot be found.
+ */
+function assertLaunchable(model: string | undefined): void {
+  if (catalogKeyRejected()) {
+    throw new Error(
+      "Nebius rejected your API key. Run `nconnect configure` to enter a new one, " +
+        "or pass a working key with --api-key.",
+    );
+  }
+  if (!model || activeCatalogSource() !== "bundled") {
+    return;
+  }
+  try {
+    resolveClaudeModel(model);
+  } catch {
+    // Only the short list shipped with this release is loaded, so the model may
+    // well exist. Say what went wrong rather than calling it unsupported.
+    throw new Error(
+      `Could not load the model list from Nebius, so "${model}" could not be found. ` +
+        "Check your connection and try again.",
+    );
+  }
 }
 
 function isKnownHarness(value: string | undefined): value is HarnessId {

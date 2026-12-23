@@ -293,6 +293,13 @@ if [ "$#" -gt 0 ]; then
   # the terminal back so nconnect can ask for the API key and offer to install
   # a missing agent. With no terminal (CI), launch as is: nconnect then needs
   # NEBIUS_API_KEY in the environment and the agent already installed.
+  #
+  # Take the terminal from stdout when it is one. macOS cannot watch /dev/tty
+  # with kqueue, so Claude Code started with `</dev/tty` dies on launch with
+  # "EINVAL: invalid argument, kqueue"; the real device behind stdout works.
+  if [ -t 1 ]; then
+    exec "$BIN_DIR/nconnect" "$@" <&1
+  fi
   if (: </dev/tty) 2>/dev/null; then
     exec "$BIN_DIR/nconnect" "$@" </dev/tty
   fi

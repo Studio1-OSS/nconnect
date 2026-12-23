@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import * as clack from "@clack/prompts";
 
 vi.mock("@clack/prompts", async (importOriginal) => ({
@@ -10,14 +10,30 @@ vi.mock("@clack/prompts", async (importOriginal) => ({
 }));
 
 import { runConfigure } from "../../cli/src/lib/commands/global.js";
-import { readGlobalConfig, resolveStoredTavilyApiKey } from "../../cli/src/lib/global-config.js";
+import {
+  readGlobalConfig,
+  resolveStoredTavilyApiKey,
+  setGlobalApiKey,
+} from "../../cli/src/lib/global-config.js";
 
 const temporaryHomes: string[] = [];
+
+/** Nebius answers 401 for these keys and 200 for any other. */
+const rejectedKeys = new Set<string>();
+
+beforeEach(() => {
+  rejectedKeys.clear();
+  vi.stubGlobal("fetch", async (_url: string, init: { headers: { Authorization: string } }) => {
+    const key = init.headers.Authorization.replace("Bearer ", "");
+    return new Response("{}", { status: rejectedKeys.has(key) ? 401 : 200 });
+  });
+});
 
 afterEach(async () => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   await Promise.all(
     temporaryHomes.splice(0).map((home) => rm(home, { recursive: true, force: true })),
   );
@@ -66,5 +82,47 @@ describe("nconnect configure", () => {
 
     expect(stored).toBe("exa-test-key");
     expect(resolveStoredTavilyApiKey(stored)).toBe("exa-test-key");
+  });
+
+  test("asks again when Nebius rejects the key, and saves only the working one", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "nconnect-configure-"));
+    temporaryHomes.push(home);
+    vi.stubEnv("NEBIUS_API_KEY", "");
+    vi.stubEnv("TAVILY_API_KEY", "");
+    rejectedKeys.add("mistyped");
+    vi.mocked(clack.password)
+      .mockResolvedValueOnce("mistyped")
+      .mockResolvedValueOnce("working")
+      .mockResolvedValueOnce("");
+
+    expect(await runConfigure(home)).toBe(true);
+    expect((await readGlobalConfig(home)).apiKey).toBe("working");
+  });
+
+  test("replaces a saved key that Nebius no longer accepts", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "nconnect-configure-"));
+    temporaryHomes.push(home);
+    vi.stubEnv("NEBIUS_API_KEY", "");
+    vi.stubEnv("TAVILY_API_KEY", "");
+    await setGlobalApiKey(home, "revoked");
+    rejectedKeys.add("revoked");
+    vi.mocked(clack.password).mockResolvedValueOnce("working").mockResolvedValueOnce("");
+
+    expect(await runConfigure(home)).toBe(true);
+    expect((await readGlobalConfig(home)).apiKey).toBe("working");
+  });
+
+  test("saves the key when Nebius cannot be reached to check it", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "nconnect-configure-"));
+    temporaryHomes.push(home);
+    vi.stubEnv("NEBIUS_API_KEY", "");
+    vi.stubEnv("TAVILY_API_KEY", "");
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("fetch failed");
+    });
+    vi.mocked(clack.password).mockResolvedValueOnce("offline-key").mockResolvedValueOnce("");
+
+    expect(await runConfigure(home)).toBe(true);
+    expect((await readGlobalConfig(home)).apiKey).toBe("offline-key");
   });
 });

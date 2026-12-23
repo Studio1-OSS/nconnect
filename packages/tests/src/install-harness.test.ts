@@ -1,6 +1,15 @@
-import { describe, expect, test } from "vitest";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { ensureHarnessInstalled } from "../../cli/src/lib/install-harness.js";
-import { HARNESS } from "../../cli/src/lib/harness.js";
+import {
+  detectInstalledHarness,
+  ensureBinDirOnPath,
+  installPlan,
+  missingHarnessMessage,
+} from "../../cli/src/lib/detect.js";
+import { ALL_HARNESSES, HARNESS } from "../../cli/src/lib/harness.js";
 
 const NOT_INSTALLED = { installed: false } as ReturnType<
   typeof import("../../cli/src/lib/detect.js").detectInstalledHarness
@@ -48,6 +57,7 @@ describe("ensureHarnessInstalled", () => {
     let question = "";
     await ensureHarnessInstalled(HARNESS.DEEPSEEK, {
       detect: () => NOT_INSTALLED,
+      plan: (harness) => installPlan(harness, () => true),
       confirm: async (q) => {
         question = q;
         return false;
@@ -96,5 +106,77 @@ describe("ensureHarnessInstalled", () => {
       run: async () => 0,
     });
     expect(ok).toBe(false);
+  });
+});
+
+describe("install command for this machine", () => {
+  const withNpm = () => true;
+  const bare = () => false;
+
+  // npm 12 skips install scripts that are not allowed by name, and these two
+  // download their native binary in one.
+  test("Claude Code and OpenCode allow their own install script", () => {
+    expect(installPlan(HARNESS.CLAUDE, withNpm).command).toContain(
+      "--allow-scripts=@anthropic-ai/claude-code ",
+    );
+    expect(installPlan(HARNESS.OPENCODE, withNpm).command).toContain(
+      "--allow-scripts=opencode-ai ",
+    );
+  });
+
+  test("without npm, no offered command uses npm", () => {
+    for (const harness of ALL_HARNESSES) {
+      expect(installPlan(harness, bare).command ?? "").not.toMatch(/^(npm|go) /);
+    }
+    for (const harness of [HARNESS.CLAUDE, HARNESS.CODEX, HARNESS.OPENCODE]) {
+      expect(installPlan(harness, bare).command).toMatch(/^curl -fsSL https:/);
+    }
+  });
+
+  test("a missing prerequisite is named instead of offering a command that cannot work", async () => {
+    let prompted = false;
+    const plan = installPlan(HARNESS.PI, bare);
+    expect(plan.command).toBeNull();
+    const ok = await ensureHarnessInstalled(HARNESS.PI, {
+      detect: () => NOT_INSTALLED,
+      plan: () => plan,
+      confirm: async () => (prompted = true),
+      run: async () => 0,
+    });
+    expect(ok).toBe(false);
+    expect(prompted).toBe(false);
+    expect(missingHarnessMessage(HARNESS.PI, plan)).toContain("https://nodejs.org");
+    expect(missingHarnessMessage(HARNESS.UNREAL, installPlan(HARNESS.UNREAL, bare))).toContain(
+      "https://go.dev/dl",
+    );
+  });
+});
+
+describe("a harness installed outside PATH", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  test("is found where its installer puts it, and its directory added last", () => {
+    const home = mkdtempSync(path.join(tmpdir(), "nconnect-gobin-"));
+    try {
+      const gobin = path.join(home, "go", "bin");
+      const binary = path.join(gobin, "unreal-agent-runner");
+      mkdirSync(gobin, { recursive: true });
+      writeFileSync(binary, "#!/bin/sh\n");
+      vi.stubEnv("HOME", home);
+      vi.stubEnv("PATH", "/usr/bin:/bin");
+      vi.stubEnv("GOBIN", "");
+      vi.stubEnv("GOPATH", "");
+
+      chmodSync(binary, 0o644);
+      expect(detectInstalledHarness(HARNESS.UNREAL).installed).toBe(false);
+      chmodSync(binary, 0o755);
+      expect(detectInstalledHarness(HARNESS.UNREAL)).toEqual({ installed: true, path: binary });
+
+      ensureBinDirOnPath(binary);
+      ensureBinDirOnPath(binary);
+      expect(process.env.PATH).toBe(`/usr/bin:/bin:${gobin}`);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });

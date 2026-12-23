@@ -3,6 +3,34 @@
 User-visible changes to NConnect, newest first. This changelog starts at
 0.14.0; earlier release history remains in Git.
 
+## 0.28.1 - 2026-12-24
+
+### Fixed
+
+- The one-command install and launch did not work on macOS. The installer gave
+  the agent `/dev/tty` as input, which macOS cannot watch with kqueue: the API
+  key prompt ignored typing, Claude Code crashed with "EINVAL: invalid
+  argument, kqueue", and Codex, Grok Build, OpenCode and Unreal Agent failed
+  too. It now passes on the terminal the command was run in.
+- Installing Claude Code or OpenCode through NConnect left a command that could
+  not start under npm 12, which skips install scripts unless they are allowed.
+- Without npm, NConnect offered an npm command that could only fail. It now uses
+  the vendor's own installer for Claude Code, Codex and OpenCode, and says what
+  to install first for Pi, DeepSeek Harness (Node.js) and Unreal Agent (Go).
+- An agent installed in its usual place but not yet on PATH, such as Unreal
+  Agent in `~/go/bin`, is now found and launched.
+- `--model` with an id that does not exist launched Claude Code on the default
+  model without a word. It is now an error, for OpenCode as well.
+- A slow first request for the model list made valid models such as GLM-5.4
+  look unsupported. A first launch now tries again, a failed refresh keeps the
+  cached list, and if the list cannot be loaded the error says so.
+- Every agent asks for a Nebius API key on first run. Hermes, Grok Build, Prime
+  Agent, DeepSeek Harness and Unreal Agent stopped with an error instead.
+- Keys are checked with Nebius when entered, and a rejected key is asked for
+  again. `nconnect configure` replaces a saved key that no longer works; it used
+  to keep it. Launching with a rejected key stops with a clear message.
+- `--api-key` works when no key is saved, and is used to load the model list.
+
 ## 0.28.0 - 2026-12-22
 
 ### Added

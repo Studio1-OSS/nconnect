@@ -1,6 +1,11 @@
 import { spawn } from "node:child_process";
-import { HARNESS_BIN, HARNESS_INSTALL, HARNESS_LABEL, type HarnessId } from "./harness.js";
-import { detectInstalledHarness, type HarnessDetection } from "./detect.js";
+import { HARNESS_BIN, HARNESS_LABEL, type HarnessId } from "./harness.js";
+import {
+  detectInstalledHarness,
+  installPlan,
+  type HarnessDetection,
+  type InstallPlan,
+} from "./detect.js";
 
 /**
  * Offer to install a missing agent CLI instead of only printing the command.
@@ -27,6 +32,7 @@ function defaultRunner(command: string): Promise<number | null> {
 export type InstallHarnessOptions = {
   detect?: (harness: HarnessId) => HarnessDetection;
   run?: InstallRunner;
+  plan?: (harness: HarnessId) => InstallPlan;
   /** Skip the prompt (used by tests and non-TTY runs). */
   confirm?: (question: string) => Promise<boolean>;
 };
@@ -44,7 +50,12 @@ export async function ensureHarnessInstalled(
     return true;
   }
 
-  const install = HARNESS_INSTALL[harness];
+  const install = (options.plan ?? installPlan)(harness);
+  if (!install.command) {
+    // A prerequisite is missing, so there is nothing that would work to offer.
+    // The caller's message says what to install first.
+    return false;
+  }
   const label = HARNESS_LABEL[harness];
   const confirm = options.confirm ?? defaultConfirm;
   const accepted = await confirm(
