@@ -1,4 +1,4 @@
-import { ALL_HARNESSES, HARNESS, HARNESS_LABEL, type HarnessId } from "./harness.js";
+import { ALL_HARNESSES, HARNESS, HARNESS_LABEL, harnessAlias, type HarnessId } from "./harness.js";
 import { detectInstalledHarness } from "./detect.js";
 
 /**
@@ -26,9 +26,9 @@ const LAUNCHER_PRIORITY: readonly HarnessId[] = [
   HARNESS.OPENCODE,
 ];
 
-/** The wrapper command installed for a harness (`npi`, `nhermes`, …). */
+/** The command to type for a harness: its alias (`npi`, `nhermes`, …), else `nconnect <harness>`. */
 export function harnessWrapperName(harness: HarnessId): string {
-  return `n${harness}`;
+  return harnessAlias(harness) ?? `nconnect ${harness}`;
 }
 
 function priorityRank(harness: HarnessId): number {

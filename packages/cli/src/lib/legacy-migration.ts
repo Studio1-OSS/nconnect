@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ALL_HARNESSES } from "./harness.js";
+import { ALL_HARNESSES, harnessAlias } from "./harness.js";
 import { isProcessAlive, nconnectHome } from "./paths.js";
 
 /**
@@ -59,6 +59,25 @@ const LEGACY_LAUNCHD_LABEL = "com.nebiusrelay.daemon";
 const LEGACY_SYSTEMD_UNIT = "nebiusrelay-daemon.service";
 /** Bin dirs of every previous generation of this tool, as PATH links point at them. */
 const LEGACY_BIN_DIRS = [".nebiusrelay/bin", ".nebiuslink/bin"];
+
+/**
+ * Each previous generation's bin dir and the bundle its generated wrappers ran.
+ * Their wrappers may also have been rewritten to run the new bundle (step 3).
+ */
+export function legacyInstallBins(home: string): Array<{ binDir: string; bundle: string }> {
+  return [
+    { binDir: path.join(home, ".nebiusrelay", "bin"), bundle: "nebiusrelay.js" },
+    { binDir: path.join(home, ".nebiuslink", "bin"), bundle: "nebiuslink.js" },
+  ].map(({ binDir, bundle }) => ({ binDir, bundle: path.join(binDir, bundle) }));
+}
+
+/** [alias, harness] for every harness that has an alias. */
+function aliasWrappers(): Array<[string, string]> {
+  return ALL_HARNESSES.flatMap((h): Array<[string, string]> => {
+    const alias = harnessAlias(h);
+    return alias ? [[alias, h]] : [];
+  });
+}
 
 /** State worth carrying over. `bin`, logs and the pid file are deliberately not. */
 const STATE_FILES = [
@@ -275,7 +294,7 @@ export async function migrateLegacyInstall(
   if (hasLegacyHome && existsSync(newBundle)) {
     const wrappers: Array<[string, string | undefined]> = [
       ["nconnect", undefined],
-      ...ALL_HARNESSES.map((h): [string, string] => [`n${h}`, h]),
+      ...aliasWrappers(),
     ];
     for (const [name, harness] of wrappers) {
       const target = path.join(newBin, name);
@@ -318,7 +337,8 @@ export async function migrateLegacyInstall(
   //     PATH. Auto-update users never re-run the installer, so repoint those
   //     here. Only links into one of our old bin dirs are touched. Every start.
   if (existsSync(newBundle)) {
-    const names = ["nconnect", "nebiusrelay", "nebiuslink", ...ALL_HARNESSES.map((h) => `n${h}`)];
+    // Retired aliases (`ngrok`) are not repointed: the cleanup removes them.
+    const names = ["nconnect", "nebiusrelay", "nebiuslink", ...aliasWrappers().map(([a]) => a)];
     const legacyBins = LEGACY_BIN_DIRS.map((d) => path.join(home, d));
     const pathDirs = options.pathDirs ?? (env.PATH ?? "").split(path.delimiter).filter(Boolean);
     for (const dir of new Set(pathDirs)) {
