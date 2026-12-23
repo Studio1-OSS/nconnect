@@ -3,6 +3,17 @@
 User-visible changes to NConnect, newest first. This changelog starts at
 0.14.0; earlier release history remains in Git.
 
+## 0.28.3 - 2026-12-24
+
+### Fixed
+
+- `ngrok` still opened Grok Build for installs upgraded from NebiusRelay.
+  0.28.2 removed the alias from `~/.nconnect/bin`, but the copy in
+  `~/.nebiusrelay/bin`, which the old installer put first on PATH, stayed.
+  NConnect now removes it there and in `~/.nebiuslink/bin` too (only its own
+  generated wrapper, and PATH links to it), and the NebiusRelay migration no
+  longer recreates it. Other old `n*` commands keep working.
+
 ## 0.28.2 - 2026-12-24
 
 ### Removed
