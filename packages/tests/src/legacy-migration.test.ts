@@ -263,6 +263,35 @@ describe("legacy install migration", () => {
     expect(existsSync(path.join(home, ".nebiusrelay"))).toBe(false);
   });
 
+  test("leaves the retired ngrok alias for the cleanup: no new wrapper, no rewrite, no repoint", async () => {
+    const home = makeHome();
+    const { legacy, bundle } = legacyInstall(home);
+    const oldNgrok = path.join(legacy, "bin", "ngrok");
+    writeFileSync(oldNgrok, `#!/usr/bin/env sh\nexec bun "${bundle}" grok "$@"\n`);
+    const pathDir = path.join(home, "pathdir");
+    mkdirSync(pathDir);
+    symlinkSync(oldNgrok, path.join(pathDir, "ngrok"));
+    symlinkSync(path.join(legacy, "bin", "nclaude"), path.join(pathDir, "nclaude"));
+    const newHome = path.join(home, ".nconnect");
+
+    const result = await migrateLegacyInstall({
+      home,
+      env: { NCONNECT_HOME: newHome },
+      argv1: bundle,
+      pathDirs: [pathDir],
+      stopLegacyService: async () => true,
+    });
+
+    // Other aliases are still carried over as before.
+    expect(result!.rewroteWrappers).toContain("nclaude");
+    expect(result!.repointedLinks).toEqual([path.join(pathDir, "nclaude")]);
+    // ngrok is not recreated, rewritten or repointed.
+    expect(result!.rewroteWrappers).not.toContain("ngrok");
+    expect(existsSync(path.join(newHome, "bin", "ngrok"))).toBe(false);
+    expect(readFileSync(oldNgrok, "utf8")).toContain(`exec bun "${bundle}" grok`);
+    expect(readlinkSync(path.join(pathDir, "ngrok"))).toBe(oldNgrok);
+  });
+
   test("a failed service removal is retried, but at most once a day", async () => {
     const home = makeHome();
     const { bundle } = legacyInstall(home);

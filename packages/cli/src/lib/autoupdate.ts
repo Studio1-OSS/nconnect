@@ -14,6 +14,8 @@ import { access, readFile, readlink, writeFile, rename, stat, unlink } from "nod
 import path from "node:path";
 import os from "node:os";
 import { VERSION } from "./version.js";
+import { RETIRED_ALIASES } from "./harness.js";
+import { legacyInstallBins } from "./legacy-migration.js";
 
 /** Single origin for the landing page, manifest, and downloadable bundle. */
 const UPDATE_ORIGIN = "https://nconnect.sh";
@@ -191,50 +193,46 @@ const WRAPPER_COMMANDS: ReadonlyArray<{ name: string; harness: string }> = [
 ];
 
 /**
- * Wrapper commands earlier releases installed and this one removes. `ngrok`
- * (Grok Build) hid the real ngrok tunnel tool, because the install dir comes
- * first on PATH. Grok stays available as `nconnect grok`.
- */
-const RETIRED_WRAPPER_COMMANDS: ReadonlyArray<{ name: string; harness: string }> = [
-  { name: "ngrok", harness: "grok" },
-];
-
-/**
- * Delete retired wrappers from the install dir, and links to them from PATH
- * dirs. Only our own wrapper is removed: a file that does not run this bundle
- * for that harness (a real ngrok, or a wrapper the user edited) is left alone.
- * Never throws.
+ * Delete retired aliases (`ngrok`, which hid the real ngrok tunnel tool, see
+ * RETIRED_ALIASES) from our bin dirs, the current one and every previous
+ * generation's, and links to them from PATH dirs. Only a wrapper we generated
+ * is removed: exactly two lines running one of `bundles` for that harness.
+ * Anything else (a real ngrok, a wrapper the user edited) is left alone.
+ * Returns the paths removed. Never throws.
  */
 export async function removeRetiredWrapperCommands(
-  binDir: string,
-  bundle: string,
+  binDirs: readonly string[],
+  bundles: readonly string[],
   pathEnv: string | undefined,
 ): Promise<string[]> {
   const removed: string[] = [];
-  for (const { name, harness } of RETIRED_WRAPPER_COMMANDS) {
-    const target = path.join(binDir, name);
-    try {
-      const text = await readFile(target, "utf8");
-      const lines = text.trim().split("\n");
-      const ours =
-        lines.length === 2 &&
-        lines[0] === "#!/usr/bin/env sh" &&
-        lines[1] === `exec bun "${bundle}" ${harness} "$@"`;
-      if (ours) {
-        await unlink(target);
-        removed.push(name);
+  const ownDirs = new Set(binDirs.map((dir) => path.resolve(dir)));
+  for (const { name, harness } of RETIRED_ALIASES) {
+    const targets = binDirs.map((dir) => path.resolve(dir, name));
+    for (const target of targets) {
+      try {
+        const lines = (await readFile(target, "utf8")).trim().split("\n");
+        const ours =
+          lines.length === 2 &&
+          lines[0] === "#!/usr/bin/env sh" &&
+          bundles.some((bundle) => lines[1] === `exec bun "${bundle}" ${harness} "$@"`);
+        if (ours) {
+          await unlink(target);
+          removed.push(target);
+        }
+      } catch {
+        // missing or unreadable: nothing of ours to remove
       }
-    } catch {
-      // missing or unreadable: nothing of ours to remove
     }
     for (const dir of (pathEnv ?? "").split(path.delimiter)) {
-      if (!dir || path.resolve(dir) === path.resolve(binDir)) {
+      if (!dir || ownDirs.has(path.resolve(dir))) {
         continue;
       }
       const link = path.join(dir, name);
       try {
-        if ((await readlink(link)) === target) {
+        if (targets.includes(path.resolve(dir, await readlink(link)))) {
           await unlink(link);
+          removed.push(link);
         }
       } catch {
         // not a link, or not ours
@@ -251,7 +249,12 @@ export async function cleanUpRetiredWrapperCommands(): Promise<void> {
       return;
     }
     const bundle = installedBundlePath();
-    await removeRetiredWrapperCommands(path.dirname(bundle), bundle, process.env.PATH);
+    const legacy = legacyInstallBins(os.homedir());
+    await removeRetiredWrapperCommands(
+      [path.dirname(bundle), ...legacy.map((l) => l.binDir)],
+      [bundle, ...legacy.map((l) => l.bundle)],
+      process.env.PATH,
+    );
   } catch {
     // Best-effort: leftover cleanup must never block the CLI.
   }

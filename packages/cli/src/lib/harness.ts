@@ -51,6 +51,22 @@ export const HARNESS_LABEL: Record<HarnessId, string> = {
   [HARNESS.UNREAL]: "Unreal Agent",
 };
 
+/**
+ * Harnesses with no short alias. Grok Build's would be `ngrok`, which is the
+ * ngrok tunnel tool: our bin dir comes first on PATH, so it would hide it.
+ */
+const NO_ALIAS: ReadonlySet<HarnessId> = new Set([HARNESS.GROK]);
+
+/** The short alias the installer creates for a harness (`nclaude`), or null. */
+export function harnessAlias(harness: HarnessId): string | null {
+  return NO_ALIAS.has(harness) ? null : `n${harness}`;
+}
+
+/** Aliases earlier releases installed and this one removes wherever it finds ours. */
+export const RETIRED_ALIASES: ReadonlyArray<{ name: string; harness: HarnessId }> = [
+  { name: "ngrok", harness: HARNESS.GROK },
+];
+
 export type HarnessInstall = {
   command: string;
   url: string;
